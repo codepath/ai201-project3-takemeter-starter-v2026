@@ -1,0 +1,31 @@
+name: Grading check staleness
+
+# New commits on a PR that already carries `grading-checked` mean the
+# confirmation no longer describes what is in the PR. Remove the label so the
+# `grading-checked` check fails again until someone re-confirms.
+#
+# `pull_request_target` is needed only because removing a label needs a write
+# token, which fork PRs do not get under `pull_request`. This job never checks
+# out or runs PR code; it only calls the labels API.
+# Modelled on university_courses_content's gatekeeper-stale.yml.
+
+on:
+  pull_request_target:
+    types: [synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  clear-label:
+    name: clear stale grading-checked
+    runs-on: ubuntu-latest
+    if: contains(github.event.pull_request.labels.*.name, 'grading-checked')
+    steps:
+      - name: Remove the label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X DELETE \
+            "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/grading-checked"
+          echo "Cleared grading-checked: new commits need a fresh confirmation."
