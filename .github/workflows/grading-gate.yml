@@ -21,6 +21,14 @@ jobs:
     name: grading-checked
     runs-on: ubuntu-latest
     steps:
+      # New commits void an earlier confirmation, so a push while the label is on
+      # fails until someone removes and re-adds it.
+      - name: New commits need a fresh confirmation
+        if: ${{ github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'grading-checked') }}
+        run: |
+          echo "::error title=Grading confirmation is stale::New commits landed after 'grading-checked' was added. Remove the label and add it again once you have checked the new commits."
+          exit 1
+
       - name: Require the grading-checked label
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'grading-checked') }}
         run: |
@@ -30,7 +38,7 @@ jobs:
           echo "format that a grading rubric or the AI grader reads? If yes, confirm the"
           echo "rubric owner has updated (or will update) the grader to match."
           echo ""
-          echo "The label clears automatically when new commits land."
+          echo "New commits void the label: remove it and add it again to re-confirm."
           exit 1
 
       - name: Result
